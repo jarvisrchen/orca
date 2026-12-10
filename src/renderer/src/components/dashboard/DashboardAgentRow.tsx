@@ -46,6 +46,7 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { useAgentRowMenuTrigger } from '@/components/sidebar/workspace-actions/context-menu/agent-row-menu-target'
+import { PinnedRowIcon } from '@/components/sidebar/workspace-card/activity/pinned-agent-roots'
 
 function formatTimeAgo(ts: number, now: number, t: Translate = translate): string {
   const delta = now - ts
@@ -116,6 +117,8 @@ type Props = {
   sendTargetStatus?: 'eligible' | 'disabled' | 'sending'
   sendTargetDisabledReason?: string
   onSendTargetClick?: (paneKey: string) => void
+  /** Fork: the sidebar pinned this row to the top of its workspace card. */
+  pinned?: boolean
 }
 
 const DashboardAgentRow = React.memo(function DashboardAgentRow({
@@ -136,7 +139,8 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
   hideLineageConnectors = false,
   sendTargetStatus,
   sendTargetDisabledReason,
-  onSendTargetClick
+  onSendTargetClick,
+  pinned = false
 }: Props) {
   const t = useTranslate()
   useUiLanguageRevision()
@@ -357,6 +361,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
           // Why: title and chip split only what the fixed controls leave, so neither can push out the Send button.
           <span className="flex min-w-0 flex-1 items-center gap-1.5">
             {label}
+            {pinned && <PinnedRowIcon />}
             {childCountBadge}
             <span
               className="min-w-0 max-w-24 truncate font-mono text-3xs text-muted-foreground/70"
@@ -368,6 +373,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
         ) : (
           <>
             {label}
+            {pinned && <PinnedRowIcon />}
             {childCountBadge}
           </>
         )}

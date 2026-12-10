@@ -12,6 +12,7 @@ import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { CopyTabIdMenuItem } from '@/components/tab-bar/pane-actions/CopyTabIdMenuItem'
 import { NativeChatCliForkMenuItems } from '@/components/tab-bar/session-actions/NativeChatCliForkMenuItems'
+import { AgentRowPinMenuItems } from '@/components/sidebar/workspace-card/activity/pinned-agent-roots'
 import { resolveAgentRowMenuTab, type AgentRowMenuTarget } from './agent-row-menu-target'
 
 export function AgentRowAwareMenuContent({
@@ -119,6 +120,7 @@ function AgentRowMenuItems({
           }}
         />
       ) : null}
+      <AgentRowPinMenuItems worktreeId={worktreeId} paneKey={target.agent.paneKey} />
     </>
   )
 }

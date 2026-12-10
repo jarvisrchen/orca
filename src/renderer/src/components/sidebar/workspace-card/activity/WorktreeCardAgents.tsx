@@ -8,6 +8,7 @@ import { useNow } from '@/lib/window-activity/use-now'
 import { useAgentPresentation, useWorktreeAgentRow } from './useWorktreeAgentRows'
 import { useHostRootKeys } from './use-worktree-agent-host-roots'
 import { useSortedAgentRoots } from './use-sorted-agent-roots'
+import { PinnedFirstRoots, useIsPinnedRoot } from './pinned-agent-roots'
 import { KeyedSummary } from './worktree-card-agent-keyed-summary'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { useWorktreeAgentDisplay } from './use-worktree-agent-display'
@@ -222,18 +223,13 @@ const AgentBranches = React.memo(function AgentBranches({
   timerActive: boolean
   root?: boolean
 }) {
-  return (
-    <>
-      {keysToRender.map((key) => (
-        <AgentBranch
-          key={key}
-          paneKey={key}
-          context={context}
-          timerActive={timerActive}
-          root={root}
-        />
-      ))}
-    </>
+  const render = (key: string) => (
+    <AgentBranch key={key} paneKey={key} context={context} timerActive={timerActive} root={root} />
+  )
+  return root ? (
+    <PinnedFirstRoots worktreeId={context.worktreeId} roots={keysToRender} render={render} />
+  ) : (
+    <>{keysToRender.map(render)}</>
   )
 })
 const AgentBranch = React.memo(function AgentBranch({
@@ -273,6 +269,7 @@ const AgentBranch = React.memo(function AgentBranch({
     )
   )
   const acknowledgedAt = useAppStoreKey('acknowledgedAgentsByPaneKey', (map) => map[paneKey] ?? 0)
+  const pinned = useIsPinnedRoot(paneKey)
   const t = useTranslate()
   if (!row) {
     return null
@@ -304,7 +301,8 @@ const AgentBranch = React.memo(function AgentBranch({
     isFocusedPane: paneKey === context.focusedPaneKey || (!expanded && focusedDescendant),
     sendTargetStatus: target?.status,
     sendTargetDisabledReason: target?.disabledReason,
-    onSendTargetClick: context.targets ? context.onSend : undefined
+    onSendTargetClick: context.targets ? context.onSend : undefined,
+    pinned
   }
   const childList = (
     <AgentBranchChildren
