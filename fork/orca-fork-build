@@ -24,4 +24,4 @@ for f in "$app"/Contents/Frameworks/*.framework; do codesign --force --deep --si
 for h in "$app"/Contents/Frameworks/*.app; do codesign --force --sign - --entitlements $ent "$h"; done
 codesign --force --sign - --entitlements $ent "$app"
 codesign --verify --deep --strict "$app"
-echo "Built $app ($version). Quit Orca, then run orca-fork-install from Terminal.app."
+echo "Built $app ($version). Install it with: orca-fork-install --restart"
