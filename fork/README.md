@@ -8,15 +8,14 @@ They live only on the `richard` branch and never go into an upstream PR.
 | --- | --- |
 | `orca-fork-update` | Rebase `richard` onto Stably's newest release, push it, then build |
 | `orca-fork-build` | Build and ad-hoc sign `dist/mac-arm64/Orca.app`, about 15 to 30 minutes |
-| `orca-fork-install` | Swap the build into `/Applications`. Refuses while Orca is open |
-| `orca-fork-restore` | Put the official Orca back from `~/Orca-official.app` |
+| `orca-fork-install` | Swap the build into `/Applications`. `--restart` quits and reopens Orca |
+| `orca-fork-restore` | Put the official Orca back from `~/Orca-official.app`. Also takes `--restart` |
 
 ## Update to a new release
 
 1. Ask an agent to "update orca" (the `orca-fork-update` skill), or run `orca-fork-update` yourself.
-2. Quit Orca with Cmd+Q.
-3. In Terminal.app, run `orca-fork-install`.
-4. Allow the keychain prompt with Always Allow. Every rebuild asks again.
+2. Run `orca-fork-install --restart`. Agents keep running: their terminals live in Orca's terminal host service.
+3. Allow the keychain prompt with Always Allow. Every rebuild asks again.
 
 ## Make a change
 
@@ -24,7 +23,7 @@ Fork-only change:
 
 1. Commit it on `richard`.
 2. Try it with `pnpm dev`, which runs a separate Orca with its own `orca-dev` profile next to the daily one.
-3. Run `orca-fork-build`, quit Orca, then run `orca-fork-install` from Terminal.app.
+3. Run `orca-fork-build`, then `orca-fork-install --restart`.
 
 Change meant for upstream too:
 
