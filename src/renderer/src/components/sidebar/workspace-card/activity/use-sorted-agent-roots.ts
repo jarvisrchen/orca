@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import type { AgentStatusProjection } from '@/store/slices/agent-status/projection/agent-status-projection'
 import { orderByLatestActivity, useAgentRowSortMode } from './agent-row-sort-mode'
+import { NO_PINS, pinRootsFirst, useAgentRowPins } from './agent-row-pins'
 import { useTabOrderedAgentRoots } from './use-tab-ordered-agent-roots'
 
 const SEPARATOR = '\0'
@@ -15,7 +16,7 @@ function latestActivityOrderKey(
   )
 }
 
-/** Orders a workspace card's root agent rows by the sidebar's chosen agent sort mode. */
+/** Orders a workspace card's root agent rows: pinned rows first, then the chosen agent sort mode. */
 export function useSortedAgentRoots(
   worktreeId: string,
   projectedRoots: readonly string[]
@@ -32,8 +33,8 @@ export function useSortedAgentRoots(
     () => (activityOrder ? activityOrder.split(SEPARATOR) : projectedRoots),
     [activityOrder, projectedRoots]
   )
-  if (mode === 'tabs') {
-    return tabOrdered
-  }
-  return mode === 'activity' ? activityOrdered : projectedRoots
+  const pinned = useAgentRowPins((s) => s.byWorktree[worktreeId] ?? NO_PINS)
+  const sorted =
+    mode === 'tabs' ? tabOrdered : mode === 'activity' ? activityOrdered : projectedRoots
+  return useMemo(() => pinRootsFirst(sorted, pinned).roots, [sorted, pinned])
 }
