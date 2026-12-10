@@ -22,6 +22,7 @@ import { ForkMarkedName } from '@/components/native-chat/fork/ForkMarkedName'
 import { forkMarkedNameText } from '@/components/native-chat/fork/fork-marked-name-text'
 import { lastEnteredDoneAt } from '@/components/dashboard/rows/agent-finished-timestamp'
 import CacheTimer, { usePromptCacheCountdownForPane } from './CacheTimer'
+import { PinnedRowIcon } from './pinned-agent-roots'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { translate } from '@/i18n/i18n'
 import { compactAgentStatusLine } from '../../../../../../shared/agent-status/presentation/agent-compact-status'
@@ -119,6 +120,7 @@ type CompactAgentRowProps = {
   hideIdentityIcon?: boolean
   cacheTimerActive?: boolean
   isUnvisited?: boolean
+  pinned?: boolean
 }
 
 export const CompactAgentRow = React.memo(function CompactAgentRow({
@@ -137,7 +139,8 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   isFocusedPane = false,
   hideIdentityIcon = false,
   cacheTimerActive = true,
-  isUnvisited = false
+  isUnvisited = false,
+  pinned = false
 }: CompactAgentRowProps) {
   const intlLocale = useIntlLocale()
   const t = useTranslate()
@@ -239,6 +242,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   // Per-row extras sit left of the model chip so the chip and timestamp stay aligned columns.
   const rowBadges = (
     <>
+      {pinned && <PinnedRowIcon />}
       {hasChildDisclosure && !childAgentsExpanded && (
         <span
           className={cn(
