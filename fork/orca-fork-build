@@ -1,0 +1,27 @@
+#!/bin/zsh
+# Build ~/Documents/code/orca (branch richard) into dist/mac-arm64/Orca.app, then ad-hoc sign it.
+# Install the result with orca-fork-install.
+set -euo pipefail
+export PATH=~/.local/share/orca-pnpm/node_modules/.bin:$PATH
+cd ~/Documents/code/orca
+
+commit=$(git rev-parse --short=12 HEAD)
+version=$(node -e "import('./config/scripts/desktop-distribution/macos/build-mac-local.mjs').then(m=>console.log(m.createLocalBuildVersion(require('./package.json').version,Date.now(),'$commit')))")
+echo "Building Orca $version"
+
+pnpm install --frozen-lockfile
+pnpm -C mobile install --frozen-lockfile
+pnpm run build:desktop
+pnpm run build:native
+pnpm run ensure:electron-runtime
+ORCA_BUILD_COMMIT=$commit ORCA_LOCAL_BUILD_VERSION=$version \
+  pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dir --arm64
+
+# electron-builder skips signing without a Developer ID, which leaves Electron's bundles unsealed.
+app=dist/mac-arm64/Orca.app
+ent=resources/build/entitlements.mac.plist
+for f in "$app"/Contents/Frameworks/*.framework; do codesign --force --deep --sign - "$f"; done
+for h in "$app"/Contents/Frameworks/*.app; do codesign --force --sign - --entitlements $ent "$h"; done
+codesign --force --sign - --entitlements $ent "$app"
+codesign --verify --deep --strict "$app"
+echo "Built $app ($version). Quit Orca, then run orca-fork-install from Terminal.app."
