@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Swap /Applications/Orca.app for the fork build. Run from Terminal.app with Orca quit.
+# Swap /Applications/Orca.app for the fork build. Quit Orca first, or pass --restart to have the script quit it.
 set -euo pipefail
 NEW=~/Documents/code/orca/dist/mac-arm64/Orca.app
 APP=/Applications/Orca.app
@@ -7,10 +7,8 @@ BACKUP=~/Orca-official.app
 OFFICIAL_TEAM=6CX3WHS9HZ
 
 [[ -d $NEW ]] || { echo "No fork build at $NEW. Build it first."; exit 1; }
-if pgrep -f "^$APP/Contents/MacOS/Orca\$" >/dev/null; then
-  echo "Orca is still running. Quit it with Cmd+Q, then run this again."
-  exit 1
-fi
+source "${0:A:h}/quit-orca.zsh"
+quit_orca_or_exit "${1:-}"
 
 if [[ -d $APP ]]; then
   team=$(codesign -dv "$APP" 2>&1 | sed -n 's/^TeamIdentifier=//p')
