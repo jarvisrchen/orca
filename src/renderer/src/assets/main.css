@@ -5702,3 +5702,11 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
 :root[data-browser-annotate-see-through] [data-annotate-palette-tooltip] {
   display: none;
 }
+
+/* Fork: make the agent row for the pane you are viewing stand out in the sidebar.
+   !important because upstream's focused-row rules vary in specificity across list modes. */
+[data-workspace-agent-row][data-focused-agent-pane='true'] {
+  background: color-mix(in srgb, var(--sidebar-foreground) 16%, transparent) !important;
+  box-shadow: inset 2px 0 0 var(--sidebar-foreground);
+  color: var(--sidebar-foreground);
+}
