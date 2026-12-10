@@ -17,6 +17,7 @@ import {
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { OptionChoiceSubmenu } from './OptionChoiceSubmenu'
+import { AgentRowSortModeOption } from '../../workspace-card/activity/agent-row-sort-mode-menu'
 import SidebarRepositoryFilterSection from './SidebarRepositoryFilterSection'
 import {
   HidePoppedOutWorkspacesFilterRow,
@@ -291,6 +292,9 @@ export function WorkspaceOptionsMenuItems({
                   preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
                   hostOptions={hostOptions}
                 />
+                {option.key === 'sortBy' && (
+                  <AgentRowSortModeOption preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen} />
+                )}
               </Fragment>
             )
           })}
