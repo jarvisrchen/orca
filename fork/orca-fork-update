@@ -1,0 +1,46 @@
+#!/bin/zsh
+# Rebase the Orca fork (branch richard) onto Stably's newest stable release, then build it.
+# Exit 0: built (or nothing to do). Exit 3: rebase conflict left in progress. Other: failure.
+# Rerun after resolving a conflict: the rebase is then up to date, so it goes straight to the build.
+set -euo pipefail
+# The rebase rewrites this file in the repo, so run from a temp copy.
+if [[ -z ${ORCA_FORK_UPDATE_COPY:-} ]]; then
+  copy=$(mktemp -t orca-fork-update)
+  cp "$0" "$copy"
+  ORCA_FORK_UPDATE_COPY=1 exec zsh "$copy" "$@"
+fi
+export PATH=~/.local/share/orca-pnpm/node_modules/.bin:$PATH
+cd ~/Documents/code/orca
+
+if [[ -d .git/rebase-merge || -d .git/rebase-apply ]]; then
+  echo "A rebase is in progress. Resolve it (git status), run git rebase --continue, then rerun."
+  exit 3
+fi
+[[ $(git branch --show-current) == richard ]] || { echo "Check out the richard branch first."; exit 1; }
+[[ -z $(git status --porcelain --untracked-files=no) ]] || { echo "Uncommitted changes in ~/Documents/code/orca. Commit or discard them first."; exit 1; }
+
+git fetch -q upstream --tags
+latest=$(gh release view -R stablyai/orca --json tagName --jq .tagName)
+base=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' richard)
+echo "Fork is on $base. Newest release is $latest."
+
+if [[ $base != $latest ]]; then
+  git branch -f richard-before-$latest richard
+  echo "Saved the current branch as richard-before-$latest"
+  if ! git rebase --empty=drop --onto "$latest" "$base" richard; then
+    echo "CONFLICT rebasing onto $latest. Conflicted files:"
+    git diff --name-only --diff-filter=U
+    exit 3
+  fi
+  git push -q --force-with-lease origin richard
+fi
+
+echo "Fork commits on top of $latest:"
+git log --oneline "$latest"..richard
+
+built=$(defaults read ~/Documents/code/orca/dist/mac-arm64/Orca.app/Contents/Info.plist CFBundleShortVersionString 2>/dev/null || true)
+if [[ $built == *.$(git rev-parse --short=12 HEAD) ]]; then
+  echo "The build in dist/ already matches this commit ($built). Nothing to build."
+  exit 0
+fi
+orca-fork-build

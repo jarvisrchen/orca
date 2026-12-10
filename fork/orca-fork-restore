@@ -1,0 +1,18 @@
+#!/bin/zsh
+# Put the official Orca back. Run from Terminal.app with Orca quit.
+set -euo pipefail
+APP=/Applications/Orca.app
+BACKUP=~/Orca-official.app
+
+if pgrep -f "^$APP/Contents/MacOS/Orca\$" >/dev/null; then
+  echo "Orca is still running. Quit it with Cmd+Q, then run this again."
+  exit 1
+fi
+if [[ ! -d $BACKUP ]]; then
+  echo "No backup at $BACKUP. Reinstall with: brew reinstall --cask orca"
+  exit 1
+fi
+rm -rf "$APP"
+mv "$BACKUP" "$APP"
+echo "Restored the official Orca"
+open "$APP"

@@ -1,0 +1,29 @@
+#!/bin/zsh
+# Swap /Applications/Orca.app for the fork build. Run from Terminal.app with Orca quit.
+set -euo pipefail
+NEW=~/Documents/code/orca/dist/mac-arm64/Orca.app
+APP=/Applications/Orca.app
+BACKUP=~/Orca-official.app
+OFFICIAL_TEAM=6CX3WHS9HZ
+
+[[ -d $NEW ]] || { echo "No fork build at $NEW. Build it first."; exit 1; }
+if pgrep -f "^$APP/Contents/MacOS/Orca\$" >/dev/null; then
+  echo "Orca is still running. Quit it with Cmd+Q, then run this again."
+  exit 1
+fi
+
+if [[ -d $APP ]]; then
+  team=$(codesign -dv "$APP" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+  if [[ $team == $OFFICIAL_TEAM ]]; then
+    [[ -e $BACKUP ]] && { echo "$BACKUP already exists. Move it away first."; exit 1; }
+    mv "$APP" "$BACKUP"
+    echo "Kept the official Orca at $BACKUP"
+  else
+    rm -rf "$APP"
+    echo "Removed the previous fork build"
+  fi
+fi
+
+ditto "$NEW" "$APP"
+echo "Installed $(defaults read "$APP/Contents/Info.plist" CFBundleShortVersionString)"
+open "$APP"
