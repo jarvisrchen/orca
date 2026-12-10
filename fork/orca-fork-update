@@ -19,8 +19,9 @@ fi
 [[ $(git branch --show-current) == richard ]] || { echo "Check out the richard branch first."; exit 1; }
 [[ -z $(git status --porcelain --untracked-files=no) ]] || { echo "Uncommitted changes in ~/Documents/code/orca. Commit or discard them first."; exit 1; }
 
-git fetch -q upstream --tags
 latest=$(gh release view -R stablyai/orca --json tagName --jq .tagName)
+# Upstream has thousands of tags, so fetch only the one we need.
+git fetch -q --no-tags upstream tag "$latest"
 base=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' richard)
 echo "Fork is on $base. Newest release is $latest."
 
