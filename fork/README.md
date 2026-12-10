@@ -18,6 +18,20 @@ They live only on the `richard` branch and never go into an upstream PR.
 3. In Terminal.app, run `orca-fork-install`.
 4. Allow the keychain prompt with Always Allow. Every rebuild asks again.
 
+## Make a change
+
+Fork-only change:
+
+1. Commit it on `richard`.
+2. Try it with `pnpm dev`, which runs a separate Orca with its own `orca-dev` profile next to the daily one.
+3. Run `orca-fork-build`, quit Orca, then run `orca-fork-install` from Terminal.app.
+
+Change meant for upstream too:
+
+1. Build it in a worktree on a branch from `upstream/main`, then open the PR from there.
+2. Cherry-pick the PR commit onto `richard`, then build and install as above.
+3. Once upstream merges it, the next `orca-fork-update` drops the fork copy or flags it as a conflict to skip.
+
 ## Link the commands
 
 ```
