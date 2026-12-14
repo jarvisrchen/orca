@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Rebase the Orca fork (branch richard) onto Stably's newest stable release, then build it.
 # Exit 0: built (or nothing to do). Exit 3: rebase conflict left in progress. Other: failure.
-# Rerun after resolving a conflict: the rebase is then up to date, so it goes straight to the build.
+# Rerun after resolving a conflict: the rebase is then up to date, so it pushes and builds.
 set -euo pipefail
 # The rebase rewrites this file in the repo, so run from a temp copy.
 if [[ -z ${ORCA_FORK_UPDATE_COPY:-} ]]; then
@@ -33,8 +33,9 @@ if [[ $base != $latest ]]; then
     git diff --name-only --diff-filter=U
     exit 3
   fi
-  git push -q --force-with-lease origin richard
 fi
+# Also covers a rerun after a resolved conflict, when the rebase already finished.
+git push -q --force-with-lease origin richard
 
 echo "Fork commits on top of $latest:"
 git log --oneline "$latest"..richard
