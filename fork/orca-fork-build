@@ -22,6 +22,9 @@ app=dist/mac-arm64/Orca.app
 ent=resources/build/entitlements.mac.plist
 for f in "$app"/Contents/Frameworks/*.framework; do codesign --force --deep --sign - "$f"; done
 for h in "$app"/Contents/Frameworks/*.app; do codesign --force --sign - --entitlements $ent "$h"; done
+# A stable identity keeps the helper's Accessibility and Screen Recording grants across rebuilds. Ad hoc ties them to one build.
+cu="$app/Contents/Resources/Orca Computer Use.app"
+security find-identity -p codesigning | grep -q "Orca Local Signing" && codesign --force --sign "Orca Local Signing" "$cu"
 codesign --force --sign - --entitlements $ent "$app"
 codesign --verify --deep --strict "$app"
 echo "Built $app ($version). Install it with: orca-fork-install --restart"
