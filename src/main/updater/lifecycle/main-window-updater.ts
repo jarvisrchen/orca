@@ -94,12 +94,8 @@ function buildUpdaterSetupOptions(
       const override = nativeSettings.getUI().releaseChannelOverride
       return isReleaseChannel(override) ? override : null
     },
-    getTeamUpdatePolicy: () =>
-      policy.applyEmergencyUpdateFloor(
-        getActiveTeamCapabilities()?.teamPolicy,
-        policy.getEmergencyUpdateFloor(),
-        app.getVersion()
-      ),
+    // Fork: Stably's releases cannot install over this self-signed build, which updates through fork/install.sh.
+    getTeamUpdatePolicy: () => ({ orgIds: [], disableUpdates: true }),
     onTeamUpdatePolicyChanged: (listener) => {
       const syncEmergencyFloor = policy.watchEmergencyUpdateFloor(listener)
       const syncPolicies = (): void => {
