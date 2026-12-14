@@ -1,7 +1,8 @@
 # Sourced by orca-fork-install and orca-fork-restore.
 # Agents survive the quit: their terminals live in Orca's terminal host service, not the app.
 
-orca_running() { pgrep -f "^/Applications/Orca.app/Contents/MacOS/Orca\$" >/dev/null }
+# -a: also match ancestors, since an agent running this script inside Orca descends from it.
+orca_running() { pgrep -af "^/Applications/Orca.app/Contents/MacOS/Orca\$" >/dev/null }
 
 # With --restart, quit Orca and wait for it. Without it, refuse while Orca runs.
 quit_orca_or_exit() {
