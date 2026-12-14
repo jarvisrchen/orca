@@ -74,10 +74,18 @@ fi
 
 tmp=$(mktemp -d -t orca-fork)
 trap 'rm -rf "$tmp"' EXIT
-url=https://github.com/$REPO/releases/latest/download/$ASSET
-print "Downloading the newest Orca fork build"
-curl -fL --progress-bar -o "$tmp/$ASSET" "$url"
-curl -fsSL -o "$tmp/$ASSET.sha256" "$url.sha256"
+base=https://github.com/$REPO/releases/latest/download
+curl -fsSL -o "$tmp/$ASSET.sha256" "$base/$ASSET.sha256"
+curl -fsSL -o "$tmp/$ASSET.parts" "$base/$ASSET.parts"
+parts=(${(f)"$(<"$tmp/$ASSET.parts")"})
+print "Downloading the newest Orca fork build (${#parts} parts, about $(( ${#parts} * 20 )) MB)"
+for part in $parts; do
+  [[ $part == $ASSET.part-[a-z][a-z] ]] || fail "Unexpected file name in the release: $part"
+  curl -fsSL -o "$tmp/$part" "$base/$part"
+  print -n .
+done
+print
+for part in $parts; do cat "$tmp/$part"; done > "$tmp/$ASSET"
 (cd "$tmp" && shasum -a 256 -c "$ASSET.sha256" >/dev/null) || fail "The download is corrupt. Rerun to try again."
 ditto -x -k "$tmp/$ASSET" "$tmp/unpacked"
 new=$tmp/unpacked/Orca.app

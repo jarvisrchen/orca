@@ -16,16 +16,19 @@ git fetch -q origin richard
 git merge-base --is-ancestor "$commit" origin/richard ||
   { echo "Build commit $commit is not pushed to origin/richard. Push it first."; exit 1; }
 tag=fork-${version%%-local*}-${commit:0:12}
-if gh release view "$tag" -R $repo >/dev/null 2>&1; then
+if [[ $(gh release view "$tag" -R $repo --json isDraft --jq .isDraft 2>/dev/null) == false ]]; then
   echo "Release $tag already exists."
   exit 0
 fi
+gh release delete "$tag" -R $repo --yes --cleanup-tag >/dev/null 2>&1 || true
 
 tmp=$(mktemp -d -t orca-fork-release)
 trap 'rm -rf "$tmp"' EXIT
 ditto -c -k --keepParent "$app" "$tmp/$asset"
-(cd "$tmp" && shasum -a 256 "$asset" > "$asset.sha256")
-gh release create "$tag" -R $repo --target "$commit" --latest --title "Orca fork $version" --notes "Unofficial build of Stably's Orca with Richard's changes from branch richard, for Apple silicon Macs. Not made or supported by Stably.
+# Uploads of one large file break on some networks, so the zip ships in 20 MB parts that install.sh joins.
+split -b 20m "$tmp/$asset" "$tmp/$asset.part-"
+(cd "$tmp" && shasum -a 256 "$asset" > "$asset.sha256" && print -l $asset.part-* > "$asset.parts")
+gh release create "$tag" -R $repo --target "$commit" --draft --title "Orca fork $version" --notes "Unofficial build of Stably's Orca with Richard's changes from branch richard, for Apple silicon Macs. Not made or supported by Stably.
 
 Install or update (Terminal):
 \`\`\`
@@ -34,5 +37,12 @@ curl -fsSL https://raw.githubusercontent.com/$repo/richard/fork/install.sh | zsh
 Back to the official Orca:
 \`\`\`
 curl -fsSL https://raw.githubusercontent.com/$repo/richard/fork/install.sh | zsh -s -- --restore
-\`\`\`" "$tmp/$asset" "$tmp/$asset.sha256"
+\`\`\`"
+for f in "$tmp/$asset.sha256" "$tmp/$asset.parts" "$tmp"/$asset.part-*; do
+  for attempt in 1 2 3; do
+    gh release upload "$tag" -R $repo --clobber "$f" && break
+    (( attempt == 3 )) && { echo "Upload of ${f:t} failed 3 times. The draft release $tag is left for a rerun."; exit 1; }
+  done
+done
+gh release edit "$tag" -R $repo --draft=false --latest
 echo "Published $tag"
