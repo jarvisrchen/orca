@@ -72,6 +72,14 @@ if [[ ${1:-} == --restore ]]; then
   exit 0
 fi
 
+# The newest release tag ends with its build commit, which the fork's version also ends with.
+tag=$(curl -fsSI "https://github.com/$REPO/releases/latest" | sed -n 's|^location: .*/tag/||ip' | tr -d '\r')
+[[ -n $tag ]] || fail "Could not find the newest Orca fork release."
+if [[ -d $APP && $(app_version "$APP") == *.${tag##*-} ]]; then
+  print "Orca fork $(app_version "$APP") is already the newest. Nothing to do."
+  exit 0
+fi
+
 tmp=$(mktemp -d -t orca-fork)
 trap 'rm -rf "$tmp"' EXIT
 base=https://github.com/$REPO/releases/latest/download
@@ -102,9 +110,6 @@ if [[ -d $APP ]]; then
     first_install=1
   elif ! is_fork "$APP"; then
     fail "$APP is neither the official Orca nor the fork. Move it away, then rerun."
-  elif [[ $current == $new_version ]]; then
-    print "Orca fork $current is already the newest. Nothing to do."
-    exit 0
   fi
 fi
 
