@@ -2,10 +2,12 @@
 # Install or update the Orca fork: Stably's Orca plus Richard's changes (unofficial, jarvisrchen/orca branch richard).
 #   Install or update:  curl -fsSL https://raw.githubusercontent.com/jarvisrchen/orca/richard/fork/install.sh | zsh
 #   Back to official:   curl -fsSL https://raw.githubusercontent.com/jarvisrchen/orca/richard/fork/install.sh | zsh -s -- --restore
+# The first run adds orca-update and orca-restore to ~/.zshrc for those two commands. See fork/INSTALL.md.
 # It keeps Orca's app ID and data folder, so projects, settings and running agents carry over.
 set -euo pipefail
 
 REPO=jarvisrchen/orca
+SCRIPT_URL=https://raw.githubusercontent.com/$REPO/richard/fork/install.sh
 ASSET=Orca-fork-mac-arm64.zip
 APP=/Applications/Orca.app
 BACKUP=$HOME/Orca-official.app
@@ -56,6 +58,15 @@ reset_permissions() {
   print "Cleared Orca's old privacy permissions. macOS asks again the first time Orca needs one."
 }
 
+add_shortcuts() {
+  local rc=$HOME/.zshrc marker='# Orca fork: orca-update and orca-restore'
+  grep -qF "$marker" "$rc" 2>/dev/null && return 0
+  print -l "" "$marker" \
+    "alias orca-update='curl -fsSL $SCRIPT_URL | zsh'" \
+    "alias orca-restore='curl -fsSL $SCRIPT_URL | zsh -s -- --restore'" >> "$rc"
+  print "Added orca-update and orca-restore to ~/.zshrc. They work in new Terminal windows."
+}
+
 restore() {
   [[ -d $BACKUP ]] || fail "No official Orca backup at $BACKUP. Download Orca from https://github.com/stablyai/orca/releases instead."
   quit_orca
@@ -71,6 +82,7 @@ if [[ ${1:-} == --restore ]]; then
   restore
   exit 0
 fi
+add_shortcuts
 
 # The newest release tag ends with its build commit, which the fork's version also ends with.
 tag=$(curl -fsSI "https://github.com/$REPO/releases/latest" | sed -n 's|^location: .*/tag/||ip' | tr -d '\r')

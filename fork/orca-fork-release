@@ -28,16 +28,7 @@ ditto -c -k --keepParent "$app" "$tmp/$asset"
 # Uploads of one large file break on some networks, so the zip ships in 20 MB parts that install.sh joins.
 split -b 20m "$tmp/$asset" "$tmp/$asset.part-"
 (cd "$tmp" && shasum -a 256 "$asset" > "$asset.sha256" && print -l $asset.part-* > "$asset.parts")
-gh release create "$tag" -R $repo --target "$commit" --draft --title "Orca fork $version" --notes "Unofficial build of Stably's Orca with Richard's changes from branch richard, for Apple silicon Macs. Not made or supported by Stably.
-
-Install or update (Terminal):
-\`\`\`
-curl -fsSL https://raw.githubusercontent.com/$repo/richard/fork/install.sh | zsh
-\`\`\`
-Back to the official Orca:
-\`\`\`
-curl -fsSL https://raw.githubusercontent.com/$repo/richard/fork/install.sh | zsh -s -- --restore
-\`\`\`"
+gh release create "$tag" -R $repo --target "$commit" --draft --title "Orca fork $version" --notes "Unofficial build of Stably's Orca with Richard's changes, for Apple silicon Macs. Install, update and what's different: https://github.com/$repo/blob/richard/fork/INSTALL.md"
 for f in "$tmp/$asset.sha256" "$tmp/$asset.parts" "$tmp"/$asset.part-*; do
   for attempt in 1 2 3; do
     gh release upload "$tag" -R $repo --clobber "$f" && break

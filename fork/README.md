@@ -40,20 +40,8 @@ for s in build install restore update release; do ln -sfn ~/Documents/code/orca/
 
 ## Friends
 
-A friend installs the fork with one command in Terminal, and runs the same command to update:
-
-```
-curl -fsSL https://raw.githubusercontent.com/jarvisrchen/orca/richard/fork/install.sh | zsh
-```
-
-- It downloads the newest release, checks its checksum and signing certificate, quits Orca, and swaps the app.
-- The first time, it moves the official Orca to `~/Orca-official.app` and clears Orca's old privacy permissions, so macOS asks once for keychain, Accessibility and Screen Recording.
-- Projects, settings and running agents carry over, because the fork keeps Orca's app ID and data folder.
-- It refuses when their Orca is newer than the fork, since Orca cannot open a profile from a newer version.
-- The fork turns off Stably's in-app updates and shows "Your team manages Orca updates."
-- Apple silicon only.
-- `brew upgrade --greedy` would put the official app back.
-- Back to official: add `-s -- --restore` after `zsh`.
+Friends follow [INSTALL.md](INSTALL.md): one `curl … | zsh` command, then `orca-update` and `orca-restore`.
+`install.sh` checks the release's checksum and signer, backs up the official app, clears Orca's old privacy permissions on first install, and refuses when their Orca is newer than the fork.
 
 Every build is signed with the "Orca Local Signing" certificate in Richard's login keychain.
 That fixed signer is what keeps macOS permissions across updates.
