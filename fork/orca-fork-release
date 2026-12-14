@@ -1,0 +1,38 @@
+#!/bin/zsh
+# Publish dist/mac-arm64/Orca.app as the newest GitHub release on jarvisrchen/orca, which fork/install.sh downloads.
+set -euo pipefail
+cd ~/Documents/code/orca
+repo=jarvisrchen/orca
+asset=Orca-fork-mac-arm64.zip
+app=dist/mac-arm64/Orca.app
+req='identifier "com.stablyai.orca" and certificate leaf = H"fd085d457a7dc0c2164cc9f2f8cfba3266589587"'
+
+[[ -d $app ]] || { echo "No build at $app. Run orca-fork-build first."; exit 1; }
+codesign --verify --deep --strict -R="$req" "$app" ||
+  { echo "$app is not signed with Orca Local Signing, so friends' installs would refuse it."; exit 1; }
+version=$(defaults read "$PWD/$app/Contents/Info.plist" CFBundleShortVersionString)
+commit=$(git rev-parse "${version##*.}")
+git fetch -q origin richard
+git merge-base --is-ancestor "$commit" origin/richard ||
+  { echo "Build commit $commit is not pushed to origin/richard. Push it first."; exit 1; }
+tag=fork-${version%%-local*}-${commit:0:12}
+if gh release view "$tag" -R $repo >/dev/null 2>&1; then
+  echo "Release $tag already exists."
+  exit 0
+fi
+
+tmp=$(mktemp -d -t orca-fork-release)
+trap 'rm -rf "$tmp"' EXIT
+ditto -c -k --keepParent "$app" "$tmp/$asset"
+(cd "$tmp" && shasum -a 256 "$asset" > "$asset.sha256")
+gh release create "$tag" -R $repo --target "$commit" --latest --title "Orca fork $version" --notes "Unofficial build of Stably's Orca with Richard's changes from branch richard, for Apple silicon Macs. Not made or supported by Stably.
+
+Install or update (Terminal):
+\`\`\`
+curl -fsSL https://raw.githubusercontent.com/$repo/richard/fork/install.sh | zsh
+\`\`\`
+Back to the official Orca:
+\`\`\`
+curl -fsSL https://raw.githubusercontent.com/$repo/richard/fork/install.sh | zsh -s -- --restore
+\`\`\`" "$tmp/$asset" "$tmp/$asset.sha256"
+echo "Published $tag"
