@@ -201,6 +201,9 @@ function parseLocalFileAccess(access: unknown): LocalFileAccess | undefined {
   if (access.kind === 'project-folder-link') {
     return { kind: 'project-folder-link' }
   }
+  if (access.kind === 'user-folder') {
+    return { kind: 'user-folder' }
+  }
   if (
     access.kind === 'document-resource' &&
     'documentPath' in access &&
@@ -249,6 +252,10 @@ function declaredKindRule(
         ? (targetPath) =>
             // Why project roots only: Orca's floating folder is not a project a link can lead out of.
             resolveProjectFolderLinkPath(targetPath, (path) => resolveAuthorizedPath(path, store))
+        : undefined
+    case 'user-folder':
+      return operation === 'list'
+        ? async (targetPath) => resolveUserNamedLocalPath(targetPath, store)
         : undefined
   }
 }
@@ -314,7 +321,7 @@ export function resolveLocalFileRequestPath(
   return resolveLocalRequestPath(targetPath, access, store, 'read')
 }
 
-/** Folder listings accept only project-folder-link access beyond project roots. */
+/** Folder listings accept only project-folder-link and user-folder access beyond project roots. */
 export function resolveLocalListRequestPath(
   targetPath: string,
   access: unknown,

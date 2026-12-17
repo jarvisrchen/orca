@@ -78,7 +78,11 @@ export function useFileExplorerImport({
       return null
     }
     const dir = readDropDir(rootRef.current, event.target) ?? displayRootPath
-    return getRelativePathInsideRoot(dir, displayRootPath) === null ? null : dir
+    // Folders above the project are browsed only.
+    return getRelativePathInsideRoot(dir, displayRootPath) === null ||
+      getRelativePathInsideRoot(dir, worktreePath) === null
+      ? null
+      : dir
   }
 
   return useOsFileDropOwner<FileExplorerDropDestination | null>(rootRef, {

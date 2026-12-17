@@ -1,7 +1,7 @@
 import { fileExplorerOwnerReadOnly } from '../tree/file-explorer-types'
 import { useCallback } from 'react'
 import { toast } from 'sonner'
-import { basename, dirname, joinPath } from '@/lib/path'
+import { basename, dirname, getRelativePathInsideRoot, joinPath } from '@/lib/path'
 import { executeOpenEditorPathMove } from '@/lib/editor/file-operations/execute-open-editor-path-move'
 import { commitFileExplorerOp, getFileExplorerHistoryMark } from './fileExplorerUndoRedo'
 import type { FileExplorerOperationOwner } from '../tree/file-explorer-types'
@@ -36,7 +36,10 @@ export function useFileExplorerMoveDrop({
       if (
         !worktreePath ||
         !activeWorktreeId ||
-        fileExplorerOwnerReadOnly(getOperationOwnerForPath(sourcePath))
+        fileExplorerOwnerReadOnly(getOperationOwnerForPath(sourcePath)) ||
+        // Folders above the project, and the project folder itself, are browsed only.
+        !getRelativePathInsideRoot(sourcePath, worktreePath) ||
+        getRelativePathInsideRoot(destDir, worktreePath) === null
       ) {
         return
       }

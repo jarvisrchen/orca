@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { isDotfileRelativePath } from './file-explorer-entries'
+import { isFileExplorerRowDotfile } from './file-explorer-entries'
 import type { DirCache, TreeNode } from './file-explorer-types'
 import {
   createFileExplorerRowProjectionFromParts,
@@ -45,10 +45,13 @@ export function getFileExplorerIgnoredQueryRelativePaths(
       return
     }
     for (const row of cached.children) {
-      if (!showDotfiles && isDotfileRelativePath(row.relativePath, worktreePath)) {
+      if (!showDotfiles && isFileExplorerRowDotfile(row, worktreePath)) {
         continue
       }
-      relativePaths.push(row.relativePath)
+      // Rows above the project are not in its Git index.
+      if (row.relativePath !== row.path) {
+        relativePaths.push(row.relativePath)
+      }
       if (row.isDirectory && expanded.has(row.path)) {
         visitChildren(row.path)
       }
@@ -72,10 +75,14 @@ export function createVisibleFileExplorerRowProjection(
     return createFileExplorerRowProjectionFromParts(visibleFlatRows, rowsByPath)
   }
   const shouldHideRow = (row: TreeNode): boolean => {
-    if (!options.showDotfiles && isDotfileRelativePath(row.relativePath, worktreePath)) {
+    if (!options.showDotfiles && isFileExplorerRowDotfile(row, worktreePath)) {
       return true
     }
-    return !options.showGitIgnoredFiles && isPathIgnored(options.ignoredSet, row.relativePath)
+    return (
+      !options.showGitIgnoredFiles &&
+      row.relativePath !== row.path &&
+      isPathIgnored(options.ignoredSet, row.relativePath)
+    )
   }
 
   const visitChildren = (parentPath: string): void => {

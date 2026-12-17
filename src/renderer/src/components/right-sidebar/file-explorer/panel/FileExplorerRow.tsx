@@ -120,6 +120,7 @@ export function FileExplorerRow({
   const { setRowDragNode, handleDragOver, handleDragEnter, handleDragLeave, handleDrop } =
     useFileExplorerRowDrag({
       rowDropDir,
+      takesDrops: !node.outsideProject,
       isDirectory: node.isDirectory,
       nodePath: node.path,
       isExpanded,

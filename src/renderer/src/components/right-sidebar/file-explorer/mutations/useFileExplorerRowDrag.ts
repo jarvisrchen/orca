@@ -10,6 +10,8 @@ const DRAG_EXPAND_DELAY_MS = 500
 
 type UseFileExplorerRowDragParams = {
   rowDropDir: string
+  /** False for rows outside the project, which are browsed only; their drags fall through to the root. */
+  takesDrops: boolean
   isDirectory: boolean
   nodePath: string
   isExpanded: boolean
@@ -30,6 +32,7 @@ type RowDragHandlers = {
 
 export function useFileExplorerRowDrag({
   rowDropDir,
+  takesDrops,
   isDirectory,
   nodePath,
   isExpanded,
@@ -70,19 +73,22 @@ export function useFileExplorerRowDrag({
   )
 
   // OS file dragover and drop are taken by the explorer root's owner before rows see them.
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    if (!hasWorkspaceFileDragType(e.dataTransfer)) {
-      return
-    }
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
-  }, [])
+  const handleDragOver = useCallback(
+    (e: React.DragEvent) => {
+      if (!takesDrops || !hasWorkspaceFileDragType(e.dataTransfer)) {
+        return
+      }
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'move'
+    },
+    [takesDrops]
+  )
 
   const handleDragEnter = useCallback(
     (e: React.DragEvent) => {
       const isInternal = hasWorkspaceFileDragType(e.dataTransfer)
       const isNative = !isInternal && e.dataTransfer.types.includes('Files')
-      if (!isInternal && !isNative) {
+      if (!takesDrops || (!isInternal && !isNative)) {
         return
       }
       e.preventDefault()
@@ -112,6 +118,7 @@ export function useFileExplorerRowDrag({
       }
     },
     [
+      takesDrops,
       rowDropDir,
       onDragTargetChange,
       onNativeDragTargetChange,
@@ -127,6 +134,9 @@ export function useFileExplorerRowDrag({
 
   const handleDragLeave = useCallback(
     (e: React.DragEvent) => {
+      if (!takesDrops) {
+        return
+      }
       e.stopPropagation()
       dragCounterRef.current -= 1
       if (dragCounterRef.current <= 0) {
@@ -142,11 +152,14 @@ export function useFileExplorerRowDrag({
         onNativeDragTargetChange(null)
       }
     },
-    [clearExpandTimer, clearNativeExpandTimer, onNativeDragTargetChange]
+    [takesDrops, clearExpandTimer, clearNativeExpandTimer, onNativeDragTargetChange]
   )
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
+      if (!takesDrops) {
+        return
+      }
       e.preventDefault()
       e.stopPropagation()
       dragCounterRef.current = 0
@@ -165,6 +178,7 @@ export function useFileExplorerRowDrag({
       }
     },
     [
+      takesDrops,
       rowDropDir,
       onMoveDrop,
       onDragTargetChange,

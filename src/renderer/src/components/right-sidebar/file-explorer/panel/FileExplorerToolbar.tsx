@@ -1,5 +1,14 @@
 import React from 'react'
-import { Ellipsis, ListCollapse, Loader2, RefreshCw, Search } from 'lucide-react'
+import {
+  Ellipsis,
+  FolderUp,
+  ListCollapse,
+  Loader2,
+  LocateFixed,
+  RefreshCw,
+  Search,
+  Undo2
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -15,9 +24,21 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { cn } from '@/lib/class-names'
+import { basename } from '@/lib/path'
+import type { useFileExplorerRootNavigation } from '../navigation/use-file-explorer-root-navigation'
 
 type FileExplorerToolbarProps = {
   repoName: string
+  rootNavigation: Pick<
+    ReturnType<typeof useFileExplorerRootNavigation>,
+    | 'displayRootPath'
+    | 'rootAboveProject'
+    | 'canGoUp'
+    | 'goUp'
+    | 'resetToProject'
+    | 'canLocateActiveFile'
+    | 'locateActiveFile'
+  >
   worktreePath: string
   connectionId?: string | null
   runtimeEnvironmentId?: string | null
@@ -56,8 +77,52 @@ function formatOpenInAppLabel(appName: string): string {
   )
 }
 
+function ToolbarIconButton({
+  label,
+  disabled = false,
+  onClick,
+  children
+}: {
+  label: string
+  disabled?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          className={cn(
+            'text-muted-foreground hover:text-foreground',
+            disabled && 'cursor-not-allowed opacity-50'
+          )}
+          aria-label={label}
+          aria-disabled={disabled}
+          // Native disabled buttons suppress Radix tooltip triggers in Chromium.
+          onClick={(event) => {
+            if (disabled) {
+              event.preventDefault()
+              return
+            }
+            onClick()
+          }}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" sideOffset={4}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
 export function FileExplorerToolbar({
   repoName,
+  rootNavigation,
   worktreePath,
   hostOnly = false,
   connectionId,
@@ -80,6 +145,9 @@ export function FileExplorerToolbar({
   onToggleSearch
 }: FileExplorerToolbarProps): React.JSX.Element {
   const t = useTranslate()
+  const { displayRootPath, rootAboveProject } = rootNavigation
+  // While the root sits above the project, the title names that folder.
+  const rootTitle = rootAboveProject ? (displayRootPath ?? undefined) : repoName
   const toggleDotfilesShortcut = useOptionalShortcutLabel('fileExplorer.toggleDotfiles')
   const panelSearchShortcut = useOptionalShortcutLabel('page.search')
   const globalSearchShortcut = useOptionalShortcutLabel('sidebar.search.toggle')
@@ -91,10 +159,35 @@ export function FileExplorerToolbar({
     <div data-explorer-toolbar="" className="flex h-7 min-h-7 items-center gap-1.5 px-2">
       <span
         className="min-w-0 flex-1 truncate text-xs font-medium text-foreground"
-        title={repoName}
+        title={rootTitle}
       >
-        {repoName}
+        {rootAboveProject && displayRootPath
+          ? basename(displayRootPath) || displayRootPath
+          : repoName}
       </span>
+      {rootAboveProject ? (
+        <ToolbarIconButton
+          label={t('fileExplorer.root.backToProject', 'Back to Project Root')}
+          onClick={rootNavigation.resetToProject}
+        >
+          <Undo2 className="size-3" />
+        </ToolbarIconButton>
+      ) : null}
+      {rootNavigation.canGoUp ? (
+        <ToolbarIconButton
+          label={t('fileExplorer.root.up', 'Up One Level')}
+          onClick={rootNavigation.goUp}
+        >
+          <FolderUp className="size-3" />
+        </ToolbarIconButton>
+      ) : null}
+      <ToolbarIconButton
+        label={t('fileExplorer.root.locate', 'Locate Opened File')}
+        disabled={!rootNavigation.canLocateActiveFile}
+        onClick={rootNavigation.locateActiveFile}
+      >
+        <LocateFixed className="size-3" />
+      </ToolbarIconButton>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button

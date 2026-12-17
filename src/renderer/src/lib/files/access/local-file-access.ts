@@ -8,6 +8,7 @@ import type { WorktreeRuntimeOwnerState } from '../../workspace/ownership/worktr
 const USER_FILE_ACCESS: LocalFileAccess = { kind: 'user-file' }
 const CHAT_IMAGE_ACCESS: LocalFileAccess = { kind: 'chat-image' }
 const PROJECT_FOLDER_LINK_ACCESS: LocalFileAccess = { kind: 'project-folder-link' }
+const USER_FOLDER_ACCESS: LocalFileAccess = { kind: 'user-folder' }
 
 /** For a path the user named by a gesture (click, drop, typed path); never for document content. */
 export function userNamedFileAccess(): LocalFileAccess {
@@ -17,6 +18,11 @@ export function userNamedFileAccess(): LocalFileAccess {
 /** List a folder reached through a project symlink that leads outside; main verifies the link. */
 export function projectFolderLinkAccess(): LocalFileAccess {
   return PROJECT_FOLDER_LINK_ACCESS
+}
+
+/** List a folder the user browsed to above the project in the file explorer; main allows listing only. */
+export function userFolderAccess(): LocalFileAccess {
+  return USER_FOLDER_ACCESS
 }
 
 /** Read content-referenced local images by actual type; main refuses network shares even without a user gesture. */

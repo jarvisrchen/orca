@@ -10,6 +10,11 @@ export function isPathEqualOrDescendant(candidatePath: string, targetPath: strin
   return isPathInsideOrEqual(targetPath, candidatePath)
 }
 
+/** A root above the project also reveals files it holds outside the project. */
+export function isInsideAnyRoot(filePath: string, ...roots: (string | null)[]): boolean {
+  return roots.some((root) => root !== null && relativePathInsideRoot(root, filePath) !== null)
+}
+
 /**
  * Paths are re-spelled on the root's separators so they match rows. The explorer never lists
  * node_modules or .git, so a reveal below one stops at the folder holding it.

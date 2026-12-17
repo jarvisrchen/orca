@@ -10,12 +10,13 @@ import { useRepoById } from '@/store/repos/use-repository-catalog'
 import {
   getExplorerDisplayRootOptions,
   resolveExplorerDisplayRootChoice,
-  getExplorerDisplayRootPath,
-  getExplorerDisplayDepth,
-  getExplorerEffectiveExpanded
+  getExplorerDisplayDepth
 } from '../navigation/file-explorer-display-root'
 import { FileExplorerScopeNotice } from './FileExplorerScopeNotice'
-import { useFileExplorerRootNavigation } from '../navigation/use-file-explorer-root-navigation'
+import {
+  useExpandedDirectories,
+  useFileExplorerRootNavigation
+} from '../navigation/use-file-explorer-root-navigation'
 import { useFileExplorerScopeTransition } from '../navigation/use-file-explorer-scope-transition'
 import { basename } from '@/lib/path'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
@@ -46,11 +47,6 @@ import { useWslHostReadOutage } from '../../../wsl-host-stopped/use-stopped-wsl-
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { appStoreActions } from '@/store/actions'
-
-/** Coordinates scoped navigation while retaining the actual worktree root for file operations and runtime routing. */
-function useExpandedDirectories(expanded: Set<string>, root: string | null): Set<string> {
-  return useMemo(() => getExplorerEffectiveExpanded(expanded, root), [expanded, root])
-}
 
 function FileExplorerFiles(): React.JSX.Element {
   const t = useTranslate()
@@ -92,9 +88,18 @@ function FileExplorerFiles(): React.JSX.Element {
   )
   const rootOptions = useMemo(() => getExplorerDisplayRootOptions(activeWorktree), [activeWorktree])
   const rootChoice = resolveExplorerDisplayRootChoice(rootOptions, savedRoot)
-  const rootNavigation = useFileExplorerRootNavigation(activeWorktreeId, rootChoice, rootOptions)
   const worktreePath = workspaceFileRoot(activeWorktree)
-  const displayRootPath = getExplorerDisplayRootPath(worktreePath, rootChoice)
+  const isLocalHost = useAppStore(
+    (s) => getFileExplorerOperationOwnerFromState(s, s.activeWorktreeId).kind === 'local'
+  )
+  const rootNavigation = useFileExplorerRootNavigation(activeWorktreeId, rootChoice, rootOptions, {
+    worktreePath,
+    savedRoot,
+    isLocalHost,
+    readOnly,
+    connectionId: activeRepo?.connectionId
+  })
+  const { rootAboveProject, displayRootPath } = rootNavigation
   const displayDepth = getExplorerDisplayDepth(worktreePath, displayRootPath)
   // Search results cover the tree; treat that like the old search view so hidden tree work pauses.
   const searchActive = useAppStoreKey('fileSearchStateByWorktree', (fileSearchStateByWorktree) =>
@@ -138,9 +143,6 @@ function FileExplorerFiles(): React.JSX.Element {
     rightSidebarOpen,
     worktreePath
   })
-  const isLocalHost = useAppStore(
-    (s) => getFileExplorerOperationOwnerFromState(s, s.activeWorktreeId).kind === 'local'
-  )
   const listeningFilesWorktreePath = getListeningFileExplorerWorktreePath({
     rightSidebarOpen,
     worktreePath,
@@ -154,7 +156,13 @@ function FileExplorerFiles(): React.JSX.Element {
 
   const expandedRoot =
     visibleFilesWorktreePath && displayRootPath !== worktreePath ? displayRootPath : null
-  const effectiveExpanded = useExpandedDirectories(expanded, expandedRoot)
+  const effectiveExpanded = useExpandedDirectories(expanded, expandedRoot, worktreePath)
+  // The project and the folders down to it stay open while the root sits above it.
+  const rowExpandedPaths = useExpandedDirectories(
+    expanded,
+    rootAboveProject ? expandedRoot : null,
+    worktreePath
+  )
   const tree = useFileExplorerTree(worktreePath, effectiveExpanded, activeWorktreeId)
   const searchControlRef = useRef<FileExplorerSearchControl>(null)
   const clearSearch = useCallback(() => searchControlRef.current?.clear(), [])
@@ -189,12 +197,11 @@ function FileExplorerFiles(): React.JSX.Element {
       activeWorktreeId,
       visibleFilesWorktreePath,
       tree.dirCache,
-      expanded,
+      rowExpandedPaths,
       activeRepoSupportsGit,
       showDotfiles,
       visibleFilesWorktreePath ? displayRootPath : null
     )
-  const rowExpandedPaths = expanded
   const visibleRowCount = rowProjection.getVisibleCount()
   const manualRefresh = useFileExplorerManualRefresh(tree.refreshTree)
   const canCollapseAll = !hasNameFilter && expanded.size > 0
@@ -245,7 +252,7 @@ function FileExplorerFiles(): React.JSX.Element {
     handleExplorerBackgroundContextMenuCapture,
     handleExplorerBackgroundDoubleClick
   } = useFileExplorerBackgroundMenu({
-    worktreePath: readOnly ? null : displayRootPath,
+    worktreePath: readOnly || rootAboveProject ? null : displayRootPath,
     displayDepth,
     inlineInput: inlineInputState.inlineInput,
     startNew: inlineInputState.startNew
@@ -295,7 +302,7 @@ function FileExplorerFiles(): React.JSX.Element {
         tabIndex={-1}
         data-orca-explorer-shell
         data-selected-folder-include-glob={
-          selectedNode?.isDirectory
+          selectedNode?.isDirectory && selectedNode.relativePath !== selectedNode.path
             ? folderRelativePathToIncludeGlob(selectedNode.relativePath, worktreePath)
             : undefined
         }
@@ -303,6 +310,7 @@ function FileExplorerFiles(): React.JSX.Element {
       >
         <FileExplorerToolbar
           repoName={repoName}
+          rootNavigation={rootNavigation}
           worktreePath={worktreePath}
           {...getRouteForLocalPathOpenOwner(openInOwner)}
           workspaceId={activeWorktreeId}
@@ -350,7 +358,7 @@ function FileExplorerFiles(): React.JSX.Element {
           controlRef={searchControlRef}
           activeWorktreeId={activeWorktreeId}
           worktreePath={worktreePath}
-          displayRootPath={displayRootPath}
+          displayRootPath={rootAboveProject ? worktreePath : displayRootPath}
           showDotfiles={showDotfiles}
           showGitIgnoredFiles={showGitIgnoredFiles}
           activeRepoSupportsGit={activeRepoSupportsGit}
@@ -385,7 +393,7 @@ function FileExplorerFiles(): React.JSX.Element {
         />
       </div>
 
-      {readOnly ? null : (
+      {readOnly || rootAboveProject ? null : (
         <FileExplorerBackgroundMenu
           open={bgMenuOpen}
           onOpenChange={setBgMenuOpen}

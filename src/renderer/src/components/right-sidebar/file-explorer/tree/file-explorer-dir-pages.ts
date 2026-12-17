@@ -7,8 +7,8 @@ import {
   readFileExplorerDirectory,
   type FileExplorerDirectoryListing
 } from './file-explorer-directory-listing'
-import { splitPathSegments } from '../../../../../../shared/file-access/cross-platform-path'
 import { dirname } from '@/lib/path'
+import { fileExplorerDirDepth } from './file-explorer-entries'
 import type { FileExplorerRowProjection } from './file-explorer-row-projection'
 import { describeFileExplorerReadError } from '../panel/file-explorer-read-error'
 import {
@@ -16,12 +16,6 @@ import {
   markFileExplorerDirsLoading,
   type FileExplorerLoadingDirsUpdater
 } from './file-explorer-dir-load-state'
-
-export function fileExplorerDirDepth(worktreePath: string | null, dirPath: string): number {
-  return !worktreePath || dirPath === worktreePath
-    ? -1
-    : splitPathSegments(dirPath.slice(worktreePath.length + 1), worktreePath).length - 1
-}
 
 export function fileExplorerListingToDirCache(
   listing: FileExplorerDirectoryListing,

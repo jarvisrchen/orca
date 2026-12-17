@@ -7,7 +7,7 @@ import { getExplorerDisplayDepth } from './file-explorer-display-root'
 import { FILE_EXPLORER_FULL_ROOT } from '../../../../../../shared/file-listing/file-explorer-display-root'
 import { useAppStore } from '@/store/index'
 import { normalizeRuntimePathForComparison } from '../../../../../../shared/file-access/cross-platform-path'
-import { getRevealTarget } from './file-explorer-paths'
+import { getRevealTarget, isInsideAnyRoot } from './file-explorer-paths'
 import type { DirCache } from '../tree/file-explorer-types'
 import type { FileExplorerRowProjection } from '../tree/file-explorer-row-projection'
 import { fileExplorerRevealDirToReadOn } from '../tree/file-explorer-dir-pages'
@@ -102,7 +102,7 @@ export function useFileExplorerReveal({
       return null
     }
 
-    if (getRelativePathInsideRoot(pendingExplorerReveal.filePath, worktreePath) === null) {
+    if (!isInsideAnyRoot(pendingExplorerReveal.filePath, worktreePath, displayRootPath)) {
       return null
     }
     return getRevealTarget(displayRootPath ?? worktreePath, pendingExplorerReveal.filePath)

@@ -48,15 +48,18 @@ export function fileExplorerEntriesToTreeNodes(
 ): TreeNode[] {
   return entries.filter(shouldIncludeFileExplorerEntry).map((entry) => {
     const path = joinPath(dirPath, entry.name)
+    const relativePath = getRelativePathInsideRoot(path, worktreePath)
+    // Rows above or beside the project, and the project folder's own row, open by absolute path.
+    const aboveProject = Boolean(worktreePath) && !relativePath
     return {
       name: entry.name,
       path,
-      relativePath: getRelativePathInsideRoot(path, worktreePath) ?? entry.name,
+      relativePath: aboveProject ? path : (relativePath ?? entry.name),
       isDirectory: entry.isDirectory,
       isSymlink: entry.isSymlink,
       depth: depth + 1,
       operationOwner,
-      ...(outsideProject ? { outsideProject: true as const } : {})
+      ...(outsideProject || aboveProject ? { outsideProject: true as const } : {})
     }
   })
 }

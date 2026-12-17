@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { getRelativePathInsideRoot } from '@/lib/path'
 import {
   getWorkspaceFileDragRejectionMessage,
   hasWorkspaceFileDragType,
@@ -68,6 +69,11 @@ export function useFileExplorerDragDrop({
   const [nativeDropTargetDir, setNativeDropTargetDir] = useState<string | null>(null)
 
   const { startDragEdgeScroll, stopDragEdgeScroll } = useFileExplorerDragEdgeScroll(scrollRef)
+  // A root above the project is browsed only, so its background takes no drops.
+  const rootTakesDrops =
+    displayRootPath !== null &&
+    displayRootPath !== undefined &&
+    getRelativePathInsideRoot(displayRootPath, worktreePath) !== null
 
   const clearDragState = useCallback(() => {
     rootDragCounterRef.current = 0
@@ -126,28 +132,34 @@ export function useFileExplorerDragDrop({
       [startDragEdgeScroll]
     ),
     // OS file drags never reach here; the explorer's OS-drop owner sets their drop effect.
-    onDragOver: useCallback((e: React.DragEvent) => {
-      if (!hasWorkspaceFileDragType(e.dataTransfer)) {
-        return
-      }
-      e.preventDefault()
-      e.dataTransfer.dropEffect = 'move'
-    }, []),
-    onDragEnter: useCallback((e: React.DragEvent) => {
-      const isInternal = hasWorkspaceFileDragType(e.dataTransfer)
-      const isNative = !isInternal && e.dataTransfer.types.includes('Files')
-      if (!isInternal && !isNative) {
-        return
-      }
-      e.preventDefault()
-      if (isInternal) {
-        rootDragCounterRef.current += 1
-        setIsRootDragOver(true)
-      } else {
-        nativeRootDragCounterRef.current += 1
-        setIsNativeDragOver(true)
-      }
-    }, []),
+    onDragOver: useCallback(
+      (e: React.DragEvent) => {
+        if (!hasWorkspaceFileDragType(e.dataTransfer) || !rootTakesDrops) {
+          return
+        }
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'move'
+      },
+      [rootTakesDrops]
+    ),
+    onDragEnter: useCallback(
+      (e: React.DragEvent) => {
+        const isInternal = hasWorkspaceFileDragType(e.dataTransfer)
+        const isNative = !isInternal && e.dataTransfer.types.includes('Files')
+        if ((!isInternal && !isNative) || !rootTakesDrops) {
+          return
+        }
+        e.preventDefault()
+        if (isInternal) {
+          rootDragCounterRef.current += 1
+          setIsRootDragOver(true)
+        } else {
+          nativeRootDragCounterRef.current += 1
+          setIsNativeDragOver(true)
+        }
+      },
+      [rootTakesDrops]
+    ),
     onDragLeave: useCallback(
       (_e: React.DragEvent) => {
         // dragleave cannot reliably identify types, so decrement both counters.
@@ -176,7 +188,7 @@ export function useFileExplorerDragDrop({
         setIsRootDragOver(false)
         setDropTargetDir(null)
         clearNativeDragState()
-        if (displayRootPath) {
+        if (displayRootPath && rootTakesDrops) {
           const dragPaths = readWorkspaceFileDragPaths(e.dataTransfer)
           if (dragPaths.status === 'rejected') {
             toast.error(getWorkspaceFileDragRejectionMessage(dragPaths.reason))
@@ -187,7 +199,7 @@ export function useFileExplorerDragDrop({
           }
         }
       },
-      [displayRootPath, handleMoveDrop, stopDragEdgeScroll, clearNativeDragState]
+      [displayRootPath, rootTakesDrops, handleMoveDrop, stopDragEdgeScroll, clearNativeDragState]
     )
   }
 

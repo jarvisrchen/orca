@@ -73,9 +73,6 @@ function getParentIndex(visibleFlatRows: readonly TreeNode[], index: number): nu
   if (!current) {
     return null
   }
-  if (current.depth <= 0) {
-    return null
-  }
   for (let i = index - 1; i >= 0; i -= 1) {
     const node = visibleFlatRows[i]
     if (node && node.depth < current.depth) {

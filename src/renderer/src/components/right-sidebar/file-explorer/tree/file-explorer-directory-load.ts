@@ -60,6 +60,8 @@ export async function loadFileExplorerDir({
   setSourceWorkspaceId: (id: string | null) => void
 }): Promise<boolean> {
   const cache = dirCache
+  // Folders beside the project share its depth, so the root is told apart by path.
+  const isRoot = dirPath === worktreePath
   if (!options?.force && (cache[dirPath]?.children.length > 0 || loadingDirPaths.has(dirPath))) {
     return true
   }
@@ -69,7 +71,7 @@ export async function loadFileExplorerDir({
     : fileExplorerWakeReadToAwait(dirLoadTracker, dirPath, worktreePath)
   const outcome = wakeRead ? await wakeRead : 'read'
   if (outcome !== 'read') {
-    if (outcome === 'failed' && depth === -1) {
+    if (outcome === 'failed' && isRoot) {
       options?.onRootReadFailed?.()
     }
     return outcome === 'failed' && !options?.failOnError
@@ -87,7 +89,7 @@ export async function loadFileExplorerDir({
   if (settleWakeRead && parseWslUncPath(dirPath)) {
     // A user act may be starting this distro now; its earlier "not running" no longer holds.
     setDirCache((prev) => withoutFileExplorerDirError(prev, dirPath))
-    if (depth === -1) {
+    if (isRoot) {
       setRootError(null)
     }
   }
@@ -105,7 +107,7 @@ export async function loadFileExplorerDir({
     if (!dirLoadTracker.isCurrent(loadToken)) {
       return false
     }
-    if (depth === -1) {
+    if (isRoot) {
       noteFileExplorerRootListed(dirPath)
       setRootError(null)
       setSourceWorkspaceId(activeWorktreeId?.trim() || null)
@@ -125,7 +127,7 @@ export async function loadFileExplorerDir({
     if (!dirLoadTracker.isCurrent(loadToken)) {
       return false
     }
-    if (depth === -1) {
+    if (isRoot) {
       // Preserve root errors so authorization/path failures cannot look like empty worktrees.
       setRootError(describeFileExplorerReadError(error))
       setSourceWorkspaceId(null)

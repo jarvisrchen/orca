@@ -1,8 +1,12 @@
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
-import { getRelativePathInsideRoot, joinPath } from '@/lib/path'
+import { dirname, getRelativePathInsideRoot, joinPath } from '@/lib/path'
+import { fileExplorerDirDepth } from '../tree/file-explorer-entries'
 import { FILE_EXPLORER_FULL_ROOT } from '../../../../../../shared/file-listing/file-explorer-display-root'
-import { splitPathSegments } from '../../../../../../shared/file-access/cross-platform-path'
+import {
+  isRuntimePathAbsolute,
+  splitPathSegments
+} from '../../../../../../shared/file-access/cross-platform-path'
 
 export type ExplorerRootOption = { value: string; label: string }
 
@@ -62,21 +66,86 @@ export function getExplorerDisplayRootPath(
     : worktreePath
 }
 
-/** Returns the ancestor depth to subtract from cached row indentation, without rebasing file identities. */
+/** Returns the depth to subtract from cached row indentation, without rebasing file identities; negative above the project. */
 export function getExplorerDisplayDepth(
   worktreePath: string | null,
   displayRootPath: string | null
 ): number {
-  const relative = displayRootPath ? getRelativePathInsideRoot(displayRootPath, worktreePath) : null
-  return relative ? splitPathSegments(relative, worktreePath).length : 0
+  return worktreePath && displayRootPath
+    ? fileExplorerDirDepth(worktreePath, displayRootPath) + 1
+    : 0
 }
 
 /** Includes the displayed root for loading and refresh without persisting it as a user-expanded folder. */
 export function getExplorerEffectiveExpanded(
   expanded: Set<string>,
-  displayRootPath: string | null
+  displayRootPath: string | null,
+  worktreePath: string | null = null
 ): Set<string> {
-  return displayRootPath && !expanded.has(displayRootPath)
-    ? new Set([...expanded, displayRootPath])
-    : expanded
+  const forced = [
+    displayRootPath,
+    ...getExplorerProjectChain(worktreePath, displayRootPath)
+  ].filter((path): path is string => path !== null && !expanded.has(path))
+  return forced.length ? new Set([...expanded, ...forced]) : expanded
+}
+
+/** Folders from below an ancestor display root down to the project, which stay open so the project shows. */
+export function getExplorerProjectChain(
+  worktreePath: string | null,
+  displayRootPath: string | null
+): string[] {
+  if (
+    !worktreePath ||
+    !displayRootPath ||
+    !isExplorerRootAboveProject(worktreePath, displayRootPath)
+  ) {
+    return []
+  }
+  const chain: string[] = []
+  let path = worktreePath
+  while (getRelativePathInsideRoot(path, displayRootPath)) {
+    chain.push(path)
+    path = dirname(path)
+  }
+  return chain
+}
+
+export function isExplorerRootAboveProject(worktreePath: string, displayRootPath: string): boolean {
+  return (
+    displayRootPath !== worktreePath &&
+    getRelativePathInsideRoot(worktreePath, displayRootPath) !== null &&
+    getRelativePathInsideRoot(displayRootPath, worktreePath) === null
+  )
+}
+
+/** The nearest folder holding both paths; the filesystem root when they share nothing else. */
+export function commonAncestorPath(a: string, b: string): string {
+  let path = a
+  while (getRelativePathInsideRoot(b, path) === null) {
+    const parent = dirname(path)
+    if (parent === path) {
+      return path
+    }
+    path = parent
+  }
+  return path
+}
+
+/** Stored choices above the project carry this prefix, since the full-root sentinel is itself `/`. */
+export const EXPLORER_ANCESTOR_ROOT_PREFIX = 'ancestor:'
+
+export function explorerAncestorRootChoice(path: string): string {
+  return `${EXPLORER_ANCESTOR_ROOT_PREFIX}${path}`
+}
+
+/** An absolute folder strictly above the project, or null for a sparse or full-root choice. */
+export function readExplorerAncestorRoot(
+  worktreePath: string | null,
+  saved: string | undefined
+): string | null {
+  if (!worktreePath || !saved?.startsWith(EXPLORER_ANCESTOR_ROOT_PREFIX)) {
+    return null
+  }
+  const path = saved.slice(EXPLORER_ANCESTOR_ROOT_PREFIX.length)
+  return isRuntimePathAbsolute(path) && isExplorerRootAboveProject(worktreePath, path) ? path : null
 }

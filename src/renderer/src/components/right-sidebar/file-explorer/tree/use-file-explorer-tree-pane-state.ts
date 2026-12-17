@@ -1,3 +1,4 @@
+import { getRelativePathInsideRoot } from '@/lib/path'
 import type { RefObject } from 'react'
 import { useMemo, useRef } from 'react'
 import { useAppStore } from '@/store/index'
@@ -207,8 +208,13 @@ export function useFileExplorerTreePaneState({
     dirCache,
     setDirCache,
     expanded,
+    // Watchers stay on the project: a root above it is not watched.
     displayRootPath:
-      visibleFilesWorktreePath && displayRootPath !== worktreePath ? displayRootPath : null,
+      visibleFilesWorktreePath &&
+      displayRootPath !== worktreePath &&
+      getRelativePathInsideRoot(displayRootPath ?? '', worktreePath) !== null
+        ? displayRootPath
+        : null,
     setSelectedPath: setSingleSelectedPath,
     refreshDir,
     refreshTree,

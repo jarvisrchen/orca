@@ -27889,7 +27889,10 @@
       "scopeExplanation": "The folder picker changes what you see, not which files are checked out. Repository root includes the checked-out root and ancestor files.",
       "folderLoadError": "Could not load this folder:",
       "emptyFolder": "No files in this folder",
-      "combinedSearchExplanation": "Search covers files present on disk."
+      "combinedSearchExplanation": "Search covers files present on disk.",
+      "up": "Up One Level",
+      "backToProject": "Back to Project Root",
+      "locate": "Locate Opened File"
     },
     "trashFailed": {
       "titleRecycleBin": "Couldn't move '{{name}}' to the Recycle Bin. Delete it permanently?",

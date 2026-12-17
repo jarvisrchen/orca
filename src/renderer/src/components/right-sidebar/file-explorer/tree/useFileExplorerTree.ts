@@ -19,7 +19,7 @@ import {
   canFollowFolderLink,
   readFileExplorerDirectory
 } from './file-explorer-directory-listing'
-import { fileExplorerDirDepth } from './file-explorer-dir-pages'
+import { fileExplorerDirDepth } from './file-explorer-entries'
 import { useFileExplorerLoadMoreDir } from './use-file-explorer-load-more'
 import { refreshFileExplorerExpandedDirs } from '../watching/file-explorer-expanded-dirs-refresh'
 import { createSubtreeMatcher } from '../watching/file-explorer-watcher-reconcile'

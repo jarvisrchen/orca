@@ -9,7 +9,7 @@ import { worktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/work
 import { statRuntimePath } from '@/runtime/files/metadata/runtime-file-metadata-client'
 import { readRuntimeDirectory } from '@/runtime/files/reads/runtime-directory-read'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
-import { projectFolderLinkAccess, userNamedFileAccess } from './local-file-access'
+import { projectFolderLinkAccess, userFolderAccess, userNamedFileAccess } from './local-file-access'
 import { isPathInsideWorktree } from '../../../../../shared/terminal/links/terminal-links'
 import type { DirEntry } from '../../../../../shared/file-listing/directory-entry'
 
@@ -22,12 +22,19 @@ export type UserOpenedPathStat = {
 // Opening a path is a user act, so its stat may start a stopped WSL distro.
 const USER_ACT = { wakeWslDistro: true }
 
-function isInsideLocalWorktree(context: RuntimeFileOperationArgs, filePath: string): boolean {
+function isLocalProjectContext(context: RuntimeFileOperationArgs, filePath: string): boolean {
   // Why the floating workspace is skipped: its folder (~ by default) is not a project root.
   return (
     context.worktreeId !== FLOATING_TERMINAL_WORKTREE_ID &&
     !context.connectionId &&
     !isRemoteRuntimeFileOperation(context, filePath) &&
+    Boolean(context.worktreePath)
+  )
+}
+
+function isInsideLocalWorktree(context: RuntimeFileOperationArgs, filePath: string): boolean {
+  return (
+    isLocalProjectContext(context, filePath) &&
     Boolean(
       context.worktreePath &&
       isPathInsideWorktree(filePath, context.worktreePath, {
@@ -79,13 +86,22 @@ export async function statUserOpenedPath(
   }
 }
 
-/** List a project folder contained first; with `followProjectFolderLink`, a refusal as outside retries as a project folder link. */
+/** List a project folder contained first; with `followProjectFolderLink`, a refusal as outside retries as a project folder link. A local folder above or beside the project lists as a user-browsed folder. */
 export async function readUserOpenedDirectory(
   context: RuntimeFileOperationArgs,
   dirPath: string,
   options: { followSymlinks?: boolean; wakeWslDistro?: boolean; followProjectFolderLink?: boolean }
 ): Promise<{ entries: DirEntry[]; escapesWorktree: boolean }> {
   const { followProjectFolderLink, ...readOptions } = options
+  if (isLocalProjectContext(context, dirPath) && !isInsideLocalWorktree(context, dirPath)) {
+    return {
+      entries: await readRuntimeDirectory(context, dirPath, {
+        ...readOptions,
+        access: userFolderAccess()
+      }),
+      escapesWorktree: true
+    }
+  }
   try {
     return {
       entries: await readRuntimeDirectory(context, dirPath, readOptions),
