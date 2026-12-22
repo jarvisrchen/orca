@@ -3,7 +3,11 @@ import { existsSync } from 'node:fs'
 import { access } from 'node:fs/promises'
 import { userInfo } from 'node:os'
 import { basename } from 'node:path'
-import { runMacosLoginSessionPtyProbe, type LoginPreflightOutcome } from './login-session-pty-probe'
+import {
+  LOGIN_PREFLIGHT_MARKER,
+  runMacosLoginSessionPtyProbe,
+  type LoginPreflightOutcome
+} from './login-session-pty-probe'
 
 export const MACOS_LOGIN_PATH = '/usr/bin/login'
 const MACOS_BASH_PATH = '/bin/bash'
@@ -13,7 +17,6 @@ const DIRECT_SHELL_TRAMPOLINE = 'export SHELL="$1"; shift; exec -- "$@"'
 const LOGIN_PREFLIGHT_TIMEOUT_MS = 500
 // Off the spawn path, the death watch can outwait a slow PAM stack without delaying terminal creation.
 const LOGIN_SESSION_WATCH_PROBE_TIMEOUT_MS = 4_000
-const LOGIN_PREFLIGHT_MARKER = 'ORCA_LOGIN_PREFLIGHT_OK'
 const LOGIN_PREFLIGHT_MAX_BUFFER_BYTES = 1024
 const LOGIN_PREFLIGHT_RETRY_BASE_MS = 5_000
 const LOGIN_PREFLIGHT_RETRY_MAX_MS = 5 * 60_000

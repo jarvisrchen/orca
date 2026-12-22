@@ -32,19 +32,6 @@ export type RustPtyHostLaunchSpec = {
 
 export type RustPtyHostLaunchWrapper = (program: string, args: string[]) => RustPtyHostLaunchSpec
 
-export type DetachedRustPtyHostOptions = {
-  wrapLaunch?: RustPtyHostLaunchWrapper
-  onControllerChange?: (c: {
-    hostPid: number | null
-    commitOwner?: boolean
-    cleanRelease?: boolean
-  }) => unknown
-  commitHostOwnership?: () => Promise<void>
-  isOwnedByAnotherDaemon?: () => Promise<boolean>
-  /** True once a host another daemon owned is stopped, so the caller launches a fresh one. */
-  retireOrphanedHost?: (hostPid: number, shutdownHost: () => Promise<void>) => Promise<boolean>
-}
-
 export type DetachedRustPtySessionSummary = {
   ptyId: number
   pid: number

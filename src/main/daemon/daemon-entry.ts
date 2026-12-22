@@ -28,6 +28,7 @@ import {
   prepareMacosTccLoginShell,
   probeMacosLoginSessionAlive
 } from '../providers/shell-launch/macos/tcc-login-shell'
+import { createMacosDeadLoginHostRetirement } from './process-scopes/macos-dead-login-host'
 import { MacosLoginSessionDeathWatch } from './process-scopes/macos-login-session-death-watch'
 import { readCurrentProcessMacSystemResolverHealth } from '../network/macos-system-resolver-health'
 import {
@@ -105,7 +106,10 @@ async function main(): Promise<void> {
             buildTerminalHostScopeLaunchSpec(program, args, randomUUID(), process.env)
         }
       : {}),
-    ...hostScopeController
+    ...hostScopeController,
+    ...(process.platform === 'darwin'
+      ? { retireOrphanedHost: createMacosDeadLoginHostRetirement({ log }) }
+      : {})
   })
   // Detached stderr is unavailable; retain TCC preflight failures in diagnostic logs.
   const runMacosLoginPreflight = async (): Promise<void> => {

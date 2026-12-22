@@ -12,7 +12,8 @@ import {
   resolveRustPtyHostBinaryCandidates,
   rustPtyHostCandidates
 } from './rust-pty-binary-path'
-import type { DetachedRustPtyHostOptions, RustPtyHostEndpoint } from './rust-pty-host-endpoint'
+import type { RustPtyHostEndpoint } from './rust-pty-host-endpoint'
+import type { DetachedRustPtyHostOptions } from './rust-pty-host-options'
 import type { RustPtyHostClient, RustPtySpawnOptions } from './rust-pty-host-client'
 import {
   classifyRustPtyHostLaunchError,
@@ -23,7 +24,6 @@ import {
 } from './rust-pty-launch-status'
 import type { RustNativeDaemonLaunchDetail } from '../../../shared/telemetry/schemas/telemetry-daemon-runtime-event-schemas'
 
-export type { DetachedRustPtyHostOptions }
 export type { RustPtyHostLaunchReason, RustPtyHostLaunchStatus } from './rust-pty-launch-status'
 export {
   getLastRustPtyHostLaunchStatus,

@@ -1,8 +1,8 @@
 import { runProcess } from '@orca/process-host'
-import { existsSync } from 'node:fs'
+import { access } from 'node:fs/promises'
 
 const MACOS_EXPECT_PATH = '/usr/bin/expect'
-const LOGIN_PREFLIGHT_MARKER = 'ORCA_LOGIN_PREFLIGHT_OK'
+export const LOGIN_PREFLIGHT_MARKER = 'ORCA_LOGIN_PREFLIGHT_OK'
 const LOGIN_PROBE_USERNAME_ENV = 'ORCA_LOGIN_PROBE_USERNAME'
 // expect owns the probe PTY without leaving a long-lived native handle in the daemon.
 // login(1) ignores a closed PTY's SIGHUP, so expect kills it on runProcess's SIGTERM (#30806).
@@ -27,10 +27,8 @@ export async function runMacosLoginSessionPtyProbe(
   maxOutputBytes: number,
   signal?: AbortSignal
 ): Promise<LoginPreflightOutcome> {
-  if (!existsSync(MACOS_EXPECT_PATH)) {
-    return { ok: false, conclusive: false, reason: 'error' }
-  }
   try {
+    await access(MACOS_EXPECT_PATH)
     const result = await runProcess({
       program: MACOS_EXPECT_PATH,
       args: ['-c', EXPECT_LOGIN_PROBE_SCRIPT],

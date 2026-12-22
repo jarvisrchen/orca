@@ -7,9 +7,9 @@ import { RustPtyHostClient, type RustPtySpawnOptions } from './rust-pty-host-cli
 import {
   ensureDetachedRustPtyHostServer,
   resolveDetachedRustPtyHostEndpoint,
-  type DetachedRustPtyHostOptions,
   type RustPtyHostEndpoint
 } from './rust-pty-host-endpoint'
+import type { DetachedRustPtyHostOptions } from './rust-pty-host-options'
 
 let ensureSpawnHelperPromise: Promise<void> | null = null
 
@@ -93,7 +93,7 @@ export async function connectCandidateRustPtyHost(params: {
     client = connected
     if (
       connected.hostPid !== null &&
-      (await params.retireOrphanedHost?.(connected.hostPid, () => connected.shutdown()))
+      (await params.retireOrphanedHost?.(connected.hostPid, () => connected.shutdown(), connected))
     ) {
       client = await connectDetached()
     }
